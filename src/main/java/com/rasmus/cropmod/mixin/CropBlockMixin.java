@@ -4,6 +4,7 @@ import com.rasmus.cropmod.CropProtection;
 import com.rasmus.cropmod.config.CropModConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -39,151 +40,53 @@ public class CropBlockMixin {
         if (!breaking) {
             return;
         }
-        CropModConfig config = CropModConfig.get();
-        if (!config.modEnabled) {
-            return;
-        }
-
-        Minecraft client = Minecraft.getInstance();
-        Player player = client.player;
-
-        if (player == null || client.level == null || client.hitResult == null ||
-                client.hitResult.getType() != HitResult.Type.BLOCK) {
-            return;
-        }
-        // Creative does not need seed protection and spectators cannot break
-        // anything; running the checks there only produces false positives.
-        if (player.isSpectator() || player.getAbilities().instabuild) {
-            return;
-        }
-
-        BlockHitResult blockHitResult = (BlockHitResult) client.hitResult;
-        BlockPos blockPos = blockHitResult.getBlockPos();
-        BlockState blockState = client.level.getBlockState(blockPos);
-        Block block = blockState.getBlock();
-
-        // Growth point protection: never break the block the plant regrows from
-        if (CropProtection.isProtectedGrowthPoint(blockPos, block)) {
-            showProtectionEffects(client, blockPos);
-            cropmod$abortBreak(client);
+        if (cropmod$refuseAttack()) {
             ci.cancel();
-            return;
-        }
-
-        // Only apply CropMod features to enabled crops
-        if (CropProtection.isCropEnabled(block)) {
-            // Hoe requirement logic
-            if (config.requireHoeToBreakCrops && !CropProtection.isHoldingHoe(player)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                ci.cancel();
-                return;
-            }
-
-            // Camera snap logic
-            if (config.cameraSnapEnabled &&
-                    config.cameraSnapMode == CropModConfig.CameraSnapMode.ALWAYS) {
-                if (config.cameraSnapDirectionMode == CropModConfig.CameraSnapDirectionMode.ALWAYS ||
-                        isFacingSameRow(player, blockPos)) {
-                    snapCameraToNearest90Degrees(player);
-                }
-            }
-
-            // Require seeds in inventory logic
-            if (config.requireSeedsInInventory && CropProtection.shouldCancelAttack(player, blockState)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                ci.cancel();
-                return;
-            }
-
-            // Only harvest fully grown logic
-            if (config.onlyHarvestFullyGrown && CropProtection.isCropNotFullyGrown(blockState)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                ci.cancel();
-                return;
-            }
-
-            // Camera snap on break
-            if (breaking && config.cameraSnapEnabled &&
-                    config.cameraSnapMode == CropModConfig.CameraSnapMode.BREAK) {
-                if (config.cameraSnapDirectionMode == CropModConfig.CameraSnapDirectionMode.ALWAYS ||
-                        isFacingSameRow(player, blockPos)) {
-                    snapCameraToNearest90Degrees(player);
-                }
-            }
         }
     }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
-        CropModConfig config = CropModConfig.get();
-        if (!config.modEnabled) {
-            return;
+        if (cropmod$refuseAttack()) {
+            cir.setReturnValue(false);
         }
+    }
 
+    /** Aligns the view if asked to, and answers whether this break is refused. */
+    @Unique
+    private boolean cropmod$refuseAttack() {
+        CropModConfig config = CropModConfig.get();
         Minecraft client = Minecraft.getInstance();
         Player player = client.player;
-
-        if (player == null || client.level == null || client.hitResult == null ||
-                client.hitResult.getType() != HitResult.Type.BLOCK) {
-            return;
+        if (!config.modEnabled || player == null || client.level == null || client.hitResult == null
+                || client.hitResult.getType() != HitResult.Type.BLOCK) {
+            return false;
         }
-        if (player.isSpectator() || player.getAbilities().instabuild) {
-            return;
+        // Creative does not need seed protection and spectators cannot break
+        // anything. A spear stabs through crops and never breaks them.
+        if (player.isSpectator() || player.getAbilities().instabuild
+                || player.getMainHandItem().has(DataComponents.PIERCING_WEAPON)) {
+            return false;
         }
 
-        BlockHitResult blockHitResult = (BlockHitResult) client.hitResult;
-        BlockPos blockPos = blockHitResult.getBlockPos();
-        BlockState blockState = client.level.getBlockState(blockPos);
-        Block block = blockState.getBlock();
+        BlockPos blockPos = ((BlockHitResult) client.hitResult).getBlockPos();
+        boolean refused = CropProtection.shouldBlockBreak(player, blockPos);
 
-        // Growth point protection: never break the block the plant regrows from
-        if (CropProtection.isProtectedGrowthPoint(blockPos, block)) {
+        // "Always" also aligns on a crop that stays; "break" leaves the view
+        // alone when the break is refused.
+        if (config.cameraSnapEnabled
+                && (config.cameraSnapMode == CropModConfig.CameraSnapMode.ALWAYS || !refused)
+                && CropProtection.isCropEnabled(client.level.getBlockState(blockPos).getBlock())
+                && (config.cameraSnapDirectionMode == CropModConfig.CameraSnapDirectionMode.ALWAYS
+                        || isFacingSameRow(player, blockPos))) {
+            snapCameraToNearest90Degrees(player);
+        }
+
+        if (refused) {
             showProtectionEffects(client, blockPos);
             cropmod$abortBreak(client);
-            cir.cancel();
-            return;
         }
-
-        // Only apply CropMod features to enabled crops
-        if (CropProtection.isCropEnabled(block)) {
-            // Hoe requirement logic
-            if (config.requireHoeToBreakCrops && !CropProtection.isHoldingHoe(player)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                cir.cancel();
-                return;
-            }
-
-            // Require seeds in inventory logic
-            if (config.requireSeedsInInventory && CropProtection.shouldCancelAttack(player, blockState)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                cir.cancel();
-                return;
-            }
-
-            // Only harvest fully grown logic
-            if (config.onlyHarvestFullyGrown && CropProtection.isCropNotFullyGrown(blockState)) {
-                showProtectionEffects(client, blockPos);
-                cropmod$abortBreak(client);
-                cir.cancel();
-                return;
-            }
-
-            // Camera snap on break: after every cancel, so the view never
-            // yanks for a break that was just refused (the continueAttack
-            // path already orders it this way).
-            if (config.cameraSnapEnabled &&
-                    config.cameraSnapMode == CropModConfig.CameraSnapMode.BREAK) {
-                if (config.cameraSnapDirectionMode == CropModConfig.CameraSnapDirectionMode.ALWAYS ||
-                        isFacingSameRow(player, blockPos)) {
-                    snapCameraToNearest90Degrees(player);
-                }
-            }
-        }
+        return refused;
     }
 
     @Unique
