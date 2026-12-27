@@ -53,8 +53,10 @@ public class HarvestTrackerMixin {
             // Only count if it was fully grown (if that setting is enabled, it would have
             // been blocked otherwise)
             if (!CropModConfig.get().onlyHarvestFullyGrown || cropmod$isFullyGrown(state)) {
-                com.rasmus.cropmod.client.PendingHarvests.add(pos, block,
-                        Minecraft.getInstance().level.getGameTime());
+                Minecraft client = Minecraft.getInstance();
+                var info = client.player.connection.getPlayerInfo(client.player.getUUID());
+                com.rasmus.cropmod.client.PendingHarvests.add(pos, state,
+                        client.level.getGameTime(), info == null ? 0 : info.getLatency());
             }
         }
     }
