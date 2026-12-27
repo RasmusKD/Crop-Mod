@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "cropmod-test",
+  "version": "1.0.0",
+  "name": "Crop Mod client gametest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.rasmus.cropmod.test.CropModClientGameTest"
+    ]
+  },
+  "depends": {
+    "cropmod": "*"
+  }
+}

@@ -2,6 +2,8 @@ package com.rasmus.cropmod.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Members that differ between 26.1/26.2 and 26.3. The 26.3 jar replaces this class. */
@@ -39,5 +41,9 @@ public final class VersionCompat {
 
     public static boolean isKeyDown(Minecraft client, int key) {
         return InputConstants.isKeyDown(client.getWindow(), key);
+    }
+
+    public static void draw(Button button, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        button.extractRenderState(graphics, mouseX, mouseY, 0);
     }
 }

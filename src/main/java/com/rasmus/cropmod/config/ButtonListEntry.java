@@ -1,7 +1,7 @@
 package com.rasmus.cropmod.config;
 
+import com.rasmus.cropmod.client.VersionCompat;
 import com.google.common.collect.Lists;
-import me.shedaniel.clothconfig2.gui.entries.TooltipListEntry;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -17,16 +17,15 @@ import java.util.Optional;
 /**
  * A config entry that displays a clickable button.
  */
-@SuppressWarnings("deprecation")
 @Environment(EnvType.CLIENT)
-public class ButtonListEntry extends TooltipListEntry<Void> {
+public class ButtonListEntry extends RowEntry<Void> {
 
     private final Button buttonWidget;
     private final List<Button> widgets;
     private final Runnable onClick;
 
     public ButtonListEntry(Component fieldName, Component buttonText, Runnable onClick) {
-        super(fieldName, null, false);
+        super(fieldName);
         this.onClick = onClick;
         this.buttonWidget = Button.builder(buttonText, button -> {
             if (this.onClick != null) {
@@ -52,19 +51,16 @@ public class ButtonListEntry extends TooltipListEntry<Void> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth,
-            int entryHeight, int mouseX, int mouseY, boolean isHovered, float delta) {
-        super.extractRenderState(context, index, y, x, entryWidth, entryHeight, mouseX, mouseY, isHovered, delta);
-
+    protected void drawRow(GuiGraphicsExtractor context, int x, int y, int width, int mouseX, int mouseY) {
         // Draw field name on the left
         Component displayedFieldName = getDisplayedFieldName();
         context.text(Minecraft.getInstance().font,
                 displayedFieldName, x, y + 6, getPreferredTextColor(), true);
 
         // Position button on the right
-        this.buttonWidget.setX(x + entryWidth - 150);
+        this.buttonWidget.setX(x + width - 150);
         this.buttonWidget.setY(y);
-        this.buttonWidget.extractRenderState(context, mouseX, mouseY, delta);
+        VersionCompat.draw(this.buttonWidget, context, mouseX, mouseY);
     }
 
     @Override

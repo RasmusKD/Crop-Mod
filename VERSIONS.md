@@ -1,4 +1,8 @@
-# One jar, two Minecraft versions (26.1.x and 26.2)
+# Version splits
+
+Three jars from one tree: `+26.1` (26.1.x and 26.2), `+26.3` and `+26.4`.
+
+## The 26.1 jar on 26.1.x and 26.2
 
 The jar runs on both because runtime uses mojmap names directly. Renamed
 members crash hard, so every difference is handled explicitly:
@@ -42,3 +46,14 @@ class in that variant. Check each jar against the Minecraft versions it claims w
 | Key codes (`InputConstants.KEY_*`, `KeyMapping` int argument) | GLFW keycodes (`KEY_B` 66, `KEY_LSHIFT` 340) | SDL scancodes (`KEY_B` 5, `KEY_LSHIFT` 225) | always write `InputConstants.KEY_*`, never a number; each jar inlines its own value |
 
 Full 26.3 table: kept with the `minecraft-mods` skill.
+
+## 26.4 is a separate jar
+
+`./gradlew build -PmcTarget=26.4` produces `Cropmod-X.Y.Z+26.4.jar` (pins in `gradle-26.4.properties`, `minecraft >=26.4`, Fabric
+Loader 0.20 or later). The layers stack: `src/mc26_4` over `src/mc26_3` over `src/main`, and the last same-named file wins.
+
+| What | Up to 26.3 | 26.4 | Fix |
+|---|---|---|---|
+| Screen drawing | `extractBackground` and `extractRenderState` take mouse and partial tick | only `GuiGraphicsExtractor`; the rest is `graphics.mouseX()`, `mouseY()`, `partialTicks()` | `ModScreen` base class, replaced in `src/mc26_4` |
+| Cloth Config row drawing | mouse and delta arguments | gone | `RowEntry`, replaced in `src/mc26_4` |
+| HUD mixin | `extractRenderState(graphics, deltaTracker)` | `extractRenderState(graphics)` | `@Local(argsOnly = true)` graphics |
