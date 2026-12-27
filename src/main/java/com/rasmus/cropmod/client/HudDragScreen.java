@@ -19,10 +19,10 @@ import org.jspecify.annotations.Nullable;
  * and drifted at any scale other than 1.0. Dragging uses the Screen mouse
  * callbacks instead of polling raw GLFW at 20Hz.
  */
-public class HudDragScreen extends Screen {
+public class HudDragScreen extends ModScreen {
 
     private static final ItemStack CARROT = new ItemStack(Items.CARROT);
-    private static final String SAMPLE_TEXT = "100 (5/m)";
+    static final String SAMPLE_TEXT = "100 (5/m)";
 
     private final CropModConfig config;
     /** The screen to return to (the Cloth config screen keeps unsaved edits). */
@@ -89,7 +89,7 @@ public class HudDragScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void drawForeground(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         context.fill(0, 0, this.width, this.height, 0x80000000);
 
         context.centeredText(this.font,
@@ -113,8 +113,6 @@ public class HudDragScreen extends Screen {
         context.text(this.font, SAMPLE_TEXT, hudX + 18, hudY + 3, 0xFFFFFFFF, true);
 
         context.pose().popMatrix();
-
-        super.extractRenderState(context, mouseX, mouseY, delta);
     }
 
     private boolean overPreview(double mouseX, double mouseY) {

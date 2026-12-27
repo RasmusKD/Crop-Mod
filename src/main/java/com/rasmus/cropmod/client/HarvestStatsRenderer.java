@@ -126,8 +126,10 @@ public final class HarvestStatsRenderer {
         // preset position
         if (config.statsCustomX >= 0 && config.statsCustomY >= 0) {
             // Custom position from percentage
-            int maxX = Math.max(1, scaledWidth - entryWidth);
-            int maxY = Math.max(1, scaledHeight - hudHeight);
+            // The same one-row box HudDragScreen stores the fraction for; the
+            // clamp below keeps a taller HUD on screen.
+            int maxX = Math.max(1, scaledWidth - 18 - textRenderer.width(HudDragScreen.SAMPLE_TEXT));
+            int maxY = Math.max(1, scaledHeight - 18);
             baseX = (int) (config.statsCustomX * maxX);
             baseY = (int) (config.statsCustomY * maxY);
         } else {

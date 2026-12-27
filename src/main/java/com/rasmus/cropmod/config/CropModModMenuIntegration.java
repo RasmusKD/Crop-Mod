@@ -69,7 +69,7 @@ public class CropModModMenuIntegration implements ModMenuApi {
                         general.addEntry(entryBuilder
                                         .startBooleanToggle(Component.translatable("option.cropmod.showProtectionParticles"),
                                                         config.showProtectionParticles)
-                                        .setDefaultValue(false)
+                                        .setDefaultValue(true)
                                         .setTooltip(Component.translatable("option.cropmod.showProtectionParticles.tooltip"))
                                         .setSaveConsumer(val -> config.showProtectionParticles = val)
                                         .build());
@@ -77,7 +77,7 @@ public class CropModModMenuIntegration implements ModMenuApi {
                         general.addEntry(entryBuilder
                                         .startBooleanToggle(Component.translatable("option.cropmod.playProtectionSounds"),
                                                         config.playProtectionSounds)
-                                        .setDefaultValue(false)
+                                        .setDefaultValue(true)
                                         .setTooltip(Component.translatable("option.cropmod.playProtectionSounds.tooltip"))
                                         .setSaveConsumer(val -> config.playProtectionSounds = val)
                                         .build());
